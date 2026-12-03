@@ -26,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import secrets
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -50,12 +51,13 @@ from app.mock_data import (
 )
 from app.pdf import build_pdf
 
-# Admin login for the seeded company. Override both via .env before seeding:
+# Admin login for the seeded company. Set both in backend/.env before seeding:
 #   ADMIN_EMAIL=you@company.com
 #   ADMIN_PASSWORD=<a strong password>
-# The password is hashed with bcrypt before storage and never logged in full.
+# Without ADMIN_PASSWORD a random one is generated for this run and printed
+# once at the end — no working credential is ever stored in this repo.
 DEMO_EMAIL = os.getenv("ADMIN_EMAIL", "admin.greencomply@gmail.com")
-DEMO_PASSWORD = os.getenv("ADMIN_PASSWORD", "CKw7iqCwrndE9c!;")
+DEMO_PASSWORD = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
 
 BUCKET = "documents"
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "database" / "schema.sql"

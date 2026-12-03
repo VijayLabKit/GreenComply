@@ -26,11 +26,12 @@ debugging should be needed if each step is followed exactly.
      they will *not* block backend inserts/reads.
 3. Grab credentials from **Project Settings → API**:
    - `Project URL` → this is `SUPABASE_URL`
-   - a **secret** API key (`sb_secret_…` or the legacy `service_role`
-     JWT) → this is `SUPABASE_KEY`
-   ⚠️ Use the secret key, not a publishable/anon key, and never commit it.
-   `requirements.txt` pins `supabase>=2.10`, which accepts the new
-   `sb_secret_…` key format; older clients reject it as an invalid key.
+   - the **secret** API key (the service-role equivalent, created under
+     API keys) → this is `SUPABASE_KEY`
+   ⚠️ Use the secret key, not the publishable/anon key, and keep it in the
+     environment only — never paste it into this repo, a commit or an issue.
+   `requirements.txt` pins `supabase>=2.10`, which accepts the current API
+   key format; older clients reject it as an invalid key.
 4. From **Project Settings → Database → Connection pooling**, copy the
    pooler URI → this is `DATABASE_URL` (only used by the seed script).
 
