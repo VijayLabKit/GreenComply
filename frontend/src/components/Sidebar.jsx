@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Database, FileBarChart, Ship, Wind,
+  LayoutDashboard, Database, FileBarChart, Ship, Wind, Calculator,
   Users, FolderOpen, Settings as SettingsIcon, Leaf, X, LogOut,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
@@ -8,6 +8,7 @@ import { useToast } from './Toast'
 
 const links = [
   { to: '/app',              label: 'Dashboard',        icon: LayoutDashboard, end: true },
+  { to: '/app/engine',       label: 'Carbon Engine',    icon: Calculator },
   { to: '/app/data-sources', label: 'Data Sources',     icon: Database },
   { to: '/app/brsr',         label: 'BRSR Report',      icon: FileBarChart },
   { to: '/app/cbam',         label: 'CBAM Report',      icon: Ship },

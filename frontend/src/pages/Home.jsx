@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   Leaf, UploadCloud, FileCheck2, Send, ArrowRight, TrendingDown, Shield, Zap,
-  HelpCircle, Lock, Globe2, FileBarChart,
+  HelpCircle, Lock, Globe2, FileBarChart, ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 
@@ -67,6 +67,25 @@ const features = [
   },
 ]
 
+const standards = [
+  {
+    title: 'GHG Protocol Corporate Standard',
+    text: 'Scope 1, 2 and 3 classification, and the dual location-based / market-based scope 2 report the standard requires once contractual instruments are used.',
+  },
+  {
+    title: 'IPCC AR6 · CEA · DEFRA factors',
+    text: '11 published emission factors with source, reference year and uncertainty. Any operator override is recorded in the audit trail, so a filed report stays reproducible.',
+  },
+  {
+    title: 'EU CBAM — Regulation (EU) 2023/956',
+    text: 'Embedded emissions per tonne, benchmark comparison, and the free-allocation phase-down from 2.5% of emissions payable in 2026 to 100% in 2034.',
+  },
+  {
+    title: 'SEBI BRSR · NGRBC principles',
+    text: 'Principle-wise completeness derived from the evidence in the vault plus the operational data behind it — upload the missing policy and the score moves.',
+  },
+]
+
 const faqs = [
   {
     q: 'What is BRSR and who needs to file it?',
@@ -106,6 +125,7 @@ function PublicNav({ active }) {
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-ink-soft">
           <a href="#how" className={`hover:text-ink transition-colors ${active === 'how' ? 'text-forest-500' : ''}`}>How it works</a>
           <a href="#features" className={`hover:text-ink transition-colors ${active === 'features' ? 'text-forest-500' : ''}`}>Features</a>
+          <a href="#model" className={`hover:text-ink transition-colors ${active === 'model' ? 'text-forest-500' : ''}`}>Model</a>
           <a href="#faq" className={`hover:text-ink transition-colors ${active === 'faq' ? 'text-forest-500' : ''}`}>FAQ</a>
         </nav>
         <div className="flex items-center gap-3">
@@ -140,7 +160,7 @@ export default function Home() {
   }, [location.hash])
 
   useEffect(() => {
-    const sections = ['how', 'features', 'faq']
+    const sections = ['how', 'features', 'model', 'faq']
     const observer = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -259,6 +279,48 @@ export default function Home() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Verifiable model */}
+      <section
+        id="model"
+        className="py-24 px-6 lg:px-10"
+        style={{ background: 'rgba(15,30,17,0.6)', borderTop: '1px solid rgba(255,255,255,0.05)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-14">
+            <h2 className="text-3xl font-semibold text-ink">A verifiable model, not a mockup</h2>
+            <p className="text-ink-soft mt-3 max-w-2xl mx-auto">
+              Every figure on the dashboard is activity data multiplied by a published emission factor — nothing is typed in per screen. Each calculation returns a SHA-256 hash over its canonical inputs and outputs, so a filed report can be re-derived and checked for edits.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-5">
+            {standards.map((s) => (
+              <div key={s.title} className="card p-6">
+                <div className="flex items-center gap-2.5 mb-2.5">
+                  <ShieldCheck size={17} className="text-forest-500" />
+                  <h3 className="font-semibold text-ink text-sm">{s.title}</h3>
+                </div>
+                <p className="text-sm text-ink-soft leading-relaxed">{s.text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 grid sm:grid-cols-3 gap-4">
+            {[
+              ['11 published factors, with source and reference year', 'Factor library'],
+              ['CO₂ · CH₄ · N₂O at IPCC AR6 GWP-100', 'Gas coverage'],
+              ['SHA-256 over inputs and outputs', 'Audit trail'],
+            ].map(([text, label]) => (
+              <div key={label} className="glass-card p-5 text-center">
+                <p className="text-xs font-semibold text-forest-500 uppercase tracking-wide">{label}</p>
+                <p className="text-sm text-ink-soft mt-2 leading-snug">{text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-center text-xs text-ink-soft mt-8 opacity-80">
+            The demo dataset is a seeded steel plant — 168 monthly activity records — calculated by the same engine that produces the exports.
+          </p>
         </div>
       </section>
 

@@ -1,0 +1,41 @@
+# Secrets — never commit credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local / generated artefacts (seeded evidence packs, exports, dumps)
+local/
+tmp/
+*.sqlite
+*.sqlite3
+*.db
+.dump
+exports/
+*.csv
+*.pdf
+!docs/**/*.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

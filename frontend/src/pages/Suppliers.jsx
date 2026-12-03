@@ -8,6 +8,13 @@ import { suppliers as mockSuppliers } from '../data/mockData'
 import { useApi } from '../hooks/useApi'
 import api from '../lib/api'
 
+const riskTone = {
+  Critical: 'bg-danger/10 text-danger border border-danger/20',
+  High:     'bg-amber/10 text-amber border border-amber/20',
+  Medium:   'bg-forest-200 text-forest-500 border border-forest-300/30',
+  Low:      'bg-forest-500/20 text-forest-500 border border-forest-500/30',
+}
+
 function scoreColor(score) {
   if (score >= 70) return 'text-forest-500'
   if (score >= 50) return 'text-amber'
@@ -103,6 +110,10 @@ function AddSupplierModal({ onClose, onAdd }) {
 export default function Suppliers() {
   const toast = useToast()
   const { data, loading, error, usingFallback, retry } = useApi('/api/suppliers', { fallback: mockSuppliers })
+  // Weighted risk index from the engine (data coverage, sustainability,
+  // logistics and certification) — one score per supplier, with drivers.
+  const { data: riskData } = useApi('/api/engine/suppliers/risk', { fallback: null })
+  const riskById = Object.fromEntries((riskData?.suppliers ?? []).map((r) => [r.id, r]))
   const [showModal, setShowModal] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -209,11 +220,11 @@ export default function Suppliers() {
         }
       >
         <div className="overflow-x-auto -mx-5">
-          <table className="w-full text-sm min-w-[680px]">
+          <table className="w-full text-sm min-w-[780px]">
             <thead style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
               <tr>
-                {['Supplier', 'Material supplied', 'Distance (km)', 'Sustainability score', 'Status', ''].map((h, i) => (
-                  <th key={h || i} className={`text-xs font-medium text-ink-soft px-5 py-3 ${i >= 2 && i <= 3 ? 'text-right' : 'text-left'}`}>{h}</th>
+                {['Supplier', 'Material supplied', 'Distance (km)', 'Sustainability score', 'Risk index', 'Status', ''].map((h, i) => (
+                  <th key={h || i} className={`text-xs font-medium text-ink-soft px-5 py-3 ${i >= 2 && i <= 4 ? 'text-right' : 'text-left'}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -225,6 +236,18 @@ export default function Suppliers() {
                   <td className="px-5 py-3 text-right text-ink-soft">{s.distanceKm}</td>
                   <td className={`px-5 py-3 text-right font-semibold ${scoreColor(s.sustainabilityScore)}`}>
                     {s.sustainabilityScore === 0 ? '—' : s.sustainabilityScore}
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    {riskById[s.id] ? (
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${riskTone[riskById[s.id].tier] ?? ''}`}
+                        title={riskById[s.id].drivers?.join(' · ') || 'No risk drivers'}
+                      >
+                        {riskById[s.id].riskIndex} · {riskById[s.id].tier}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-ink-soft">—</span>
+                    )}
                   </td>
                   <td className="px-5 py-3">
                     {s.flag ? (

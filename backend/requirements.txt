@@ -1,9 +1,10 @@
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
-supabase==2.7.4
+supabase==2.34.1  # >=2.10 supports the new sb_secret_* / sb_publishable_* API keys
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1  # passlib 1.7.4 is incompatible with bcrypt 4.1+
 python-dotenv==1.0.1
-pydantic[email]==2.9.2
+pydantic[email]==2.12.5
+psycopg2-binary==2.9.9  # schema bootstrap / seeding via DATABASE_URL
 python-multipart==0.0.9

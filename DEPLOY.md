@@ -26,17 +26,31 @@ debugging should be needed if each step is followed exactly.
      they will *not* block backend inserts/reads.
 3. Grab credentials from **Project Settings → API**:
    - `Project URL` → this is `SUPABASE_URL`
-   - `service_role` secret → this is `SUPABASE_KEY`
-   ⚠️ Use the service-role key, not the anon key, and never commit it.
+   - a **secret** API key (`sb_secret_…` or the legacy `service_role`
+     JWT) → this is `SUPABASE_KEY`
+   ⚠️ Use the secret key, not a publishable/anon key, and never commit it.
+   `requirements.txt` pins `supabase>=2.10`, which accepts the new
+   `sb_secret_…` key format; older clients reject it as an invalid key.
+4. From **Project Settings → Database → Connection pooling**, copy the
+   pooler URI → this is `DATABASE_URL` (only used by the seed script).
 
 ### Seed the demo company
 
 ```bash
 cd backend
-cp .env.example .env          # then fill in the two Supabase values
+cp .env.example .env          # then fill in SUPABASE_URL, SUPABASE_KEY, DATABASE_URL
 pip install -r requirements.txt
 python -m app.seed
 ```
+
+The script is idempotent: it applies `database/schema.sql` over
+`DATABASE_URL` (tables, the extra engine columns, the `documents` storage
+bucket), replaces the demo company, then writes the dataset — 168 activity
+records, 12 monthly emission rows, 11 factors with provenance, 14 suppliers
+with a risk index, 6 CBAM shipments, the BRSR assessment, 4 deadlines and
+12 documents whose **PDFs are uploaded to Supabase Storage** so the download
+button returns the real file. Re-running it resets the demo company instead
+of duplicating it.
 
 This inserts "Himalayan Steel Works Pvt. Ltd." with 12 months of emissions,
 14 suppliers (6 flagged, incl. one with zero data), 6 CBAM shipments (1
@@ -52,9 +66,8 @@ ADMIN_EMAIL=you@company.com
 ADMIN_PASSWORD=<strong password>
 ```
 
-> Re-seeding: the script does not wipe existing rows. To start over, delete
-> the company row in the Supabase Table Editor (cascades to all child data)
-> and run the seed again with the credentials you want.
+> Re-seeding: the script deletes and recreates the demo company by name
+> (child rows cascade), so it is safe to run again after a schema change.
 
 Sanity check: `GET https://<your-api>/` (after step 2) should report
 `"database": "supabase"`.

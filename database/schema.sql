@@ -180,6 +180,52 @@ alter table dashboard_kpis enable row level security;
 alter table deadlines enable row level security;
 alter table activity_log enable row level security;
 
+drop policy if exists "company member read" on companies;
 create policy "company member read" on companies for select using (
   id in (select company_id from users where users.id = auth.uid())
 );
+
+-- ---------------------------------------------------------------------
+-- Model extensions — columns the carbon engine needs to persist what it
+-- actually computed (factor provenance, CBAM certificate split, supplier
+-- risk components, document hashes). Idempotent, so the file can be
+-- re-applied to an existing project.
+-- ---------------------------------------------------------------------
+alter table emission_factors add column if not exists factor_id       text;
+alter table emission_factors add column if not exists label           text;
+alter table emission_factors add column if not exists unit            text;
+alter table emission_factors add column if not exists scope           integer;
+alter table emission_factors add column if not exists uncertainty_pct numeric;
+alter table emission_factors add column if not exists reference_year  integer;
+alter table emission_factors add column if not exists data_class      text;
+
+alter table suppliers add column if not exists risk_index  numeric;
+alter table suppliers add column if not exists risk_tier   text;
+alter table suppliers add column if not exists drivers     jsonb;
+
+alter table cbam_declarations add column if not exists benchmark          text;
+alter table cbam_declarations add column if not exists embedded_tonnes    numeric;
+alter table cbam_declarations add column if not exists chargeable_tonnes  numeric;
+alter table cbam_declarations add column if not exists cost_at_full_phase numeric;
+alter table cbam_declarations add column if not exists declaration_year   integer;
+
+alter table documents add column if not exists sha256     text;
+alter table documents add column if not exists size_bytes integer;
+alter table documents add column if not exists storage_bucket text;
+
+-- Older deployments created this constraint without 'Overdue', which the
+-- deadline tracker needs. `create table if not exists` cannot fix that, so
+-- re-declare it explicitly.
+alter table cbam_declarations drop constraint if exists cbam_declarations_status_check;
+alter table cbam_declarations add constraint cbam_declarations_status_check
+  check (status in ('Draft', 'Ready', 'Submitted', 'Overdue'));
+
+alter table data_entries add column if not exists quality  text;
+alter table data_entries add column if not exists factor_id text;
+alter table data_entries add column if not exists co2e_tonnes numeric;
+
+-- Storage bucket for the compliance vault (binaries; metadata stays in
+-- `documents`). Created here so a fresh project needs one script, not two.
+insert into storage.buckets (id, name, public)
+values ('documents', 'documents', false)
+on conflict (id) do nothing;

@@ -39,6 +39,7 @@ export default function Dashboard() {
   const [trend,     setTrend]     = useState(null)
   const [deadlines, setDeadlines] = useState(null)
   const [activity,  setActivity]  = useState(null)
+  const [brsr,      setBrsr]      = useState(null)
   const [loading,   setLoading]   = useState(true)
   const [error,     setError]     = useState(null)
   const [fallback,  setFallback]  = useState(false)
@@ -46,7 +47,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     let alive = true
-    const results = { kpis: false, trend: false, deadlines: false, activity: false }
+    const results = { kpis: false, trend: false, deadlines: false, activity: false, brsr: false }
     const mark = (key) => {
       results[key] = true
       if (Object.values(results).every(Boolean) && alive) setLoading(false)
@@ -72,6 +73,11 @@ export default function Dashboard() {
     api.get('/api/emissions/trend')
       .then((r) => { if (alive) { setTrend(r.data); mark('trend') } })
       .catch(() => { if (alive) { applyFallback(setTrend, mockTrend); mark('trend') } })
+    // Category scores come from the same live BRSR assessment the report page
+    // uses, so the donut can never disagree with the report.
+    api.get('/api/reports/brsr')
+      .then((r) => { if (alive) { setBrsr(r.data); mark('brsr') } })
+      .catch(() => { if (alive) { setBrsr({ categoryScores: brsrCategoryScores }); mark('brsr') } })
 
     return () => { alive = false }
   }, [reloadKey])
@@ -110,6 +116,8 @@ export default function Dashboard() {
   const nextDL      = kpis?.nextDeadline      ?? kpis?.next_deadline       ?? ''
   const riskFlags   = kpis?.riskFlags         ?? kpis?.risk_flags          ?? 0
 
+  const categoryScores = brsr?.categoryScores?.length ? brsr.categoryScores : brsrCategoryScores
+
   const chartData = (trend ?? []).map((r) => ({
     month:  r.month  ?? r.period,
     scope1: Number(r.scope1),
@@ -125,7 +133,14 @@ export default function Dashboard() {
       {/* KPIs */}
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard label="Compliance Score"       value={`${compliance}%`}                  trend="+3 pts this quarter"          icon={Gauge}         tone="forest" />
-        <KpiCard label="Total CO₂e Emissions"   value={`${Number(emissions).toLocaleString()} tCO₂e`} trend={`+${trendPct}% vs last period`} trendDirection="down" icon={Wind} tone="amber" />
+        <KpiCard
+          label="Total CO₂e Emissions"
+          value={`${Number(emissions).toLocaleString()} tCO₂e`}
+          trend={`${Number(trendPct) > 0 ? '+' : ''}${trendPct}% vs previous quarter`}
+          trendDirection={Number(trendPct) <= 0 ? 'up' : 'down'}
+          icon={Wind}
+          tone="amber"
+        />
         <KpiCard label="Reports Due"            value={reportsDue}                         trend={nextDL}                       icon={CalendarClock}  tone="forest" />
         <KpiCard label="Risk Flags"             value={riskFlags}                          trend="Supplier & data gaps"         trendDirection="down" icon={AlertTriangle} tone="danger" />
       </div>
@@ -134,7 +149,7 @@ export default function Dashboard() {
       <div className="grid lg:grid-cols-3 gap-6">
         <SectionCard title="Compliance by category" subtitle="BRSR — Environment, Social, Governance" className="lg:col-span-1">
           <div className="grid grid-cols-3 gap-2">
-            {brsrCategoryScores.map((c) => (
+            {categoryScores.map((c) => (
               <div key={c.category} className="flex flex-col items-center">
                 <div className="relative w-full">
                   <ResponsiveContainer width="100%" height={100}>
@@ -174,6 +189,13 @@ export default function Dashboard() {
               <Area type="monotone" dataKey="scope3" stackId="1" stroke="#81C784" fill="url(#s3)" name="Scope 3" />
             </AreaChart>
           </ResponsiveContainer>
+          {kpis?.model && (
+            <p className="text-xs text-ink-soft mt-3 pt-3 leading-snug" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              Computed from {kpis.model.activityRecords} activity records across {kpis.model.months} months ·{' '}
+              intensity {kpis.model.intensity} tCO₂e/t · data quality {kpis.model.dataQuality?.grade} · audit{' '}
+              <span className="font-mono">{String(kpis.model.auditHash).slice(0, 12)}…</span>
+            </p>
+          )}
         </SectionCard>
       </div>
 

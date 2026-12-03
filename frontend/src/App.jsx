@@ -10,6 +10,7 @@ import DataSources     from './pages/DataSources'
 import BRSRReport      from './pages/BRSRReport'
 import CBAMReport      from './pages/CBAMReport'
 import EmissionsTracker from './pages/EmissionsTracker'
+import CarbonEngine    from './pages/CarbonEngine'
 import Suppliers       from './pages/Suppliers'
 import Documents       from './pages/Documents'
 import Settings        from './pages/Settings'
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/app/brsr"          element={<ProtectedRoute><BRSRReport /></ProtectedRoute>} />
           <Route path="/app/cbam"          element={<ProtectedRoute><CBAMReport /></ProtectedRoute>} />
           <Route path="/app/emissions"     element={<ProtectedRoute><EmissionsTracker /></ProtectedRoute>} />
+          <Route path="/app/engine"        element={<ProtectedRoute><CarbonEngine /></ProtectedRoute>} />
           <Route path="/app/suppliers"     element={<ProtectedRoute><Suppliers /></ProtectedRoute>} />
           <Route path="/app/documents"     element={<ProtectedRoute><Documents /></ProtectedRoute>} />
           <Route path="/app/settings"      element={<ProtectedRoute><Settings /></ProtectedRoute>} />

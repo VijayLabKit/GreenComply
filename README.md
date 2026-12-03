@@ -9,9 +9,38 @@ Demo dataset: a fictional exporter, **Himalayan Steel Works Pvt. Ltd.**
 
 ```
 frontend/    React + Vite + Tailwind CSS + Recharts
-backend/     FastAPI (Python)
+backend/     FastAPI (Python) — carbon accounting engine
+ docs/        MODEL.md — how every number is calculated
 database/    Supabase (Postgres) schema
 ```
+
+## The calculation engine
+
+Every figure the product shows is computed, not stored: activity data × a
+published emission factor, classified into scope 1 / 2 / 3 per the GHG
+Protocol, with IPCC AR6 GWP-100 for CH₄ and N₂O. The same engine produces
+BRSR completeness (from the evidence linked to each NGRBC principle), the
+CBAM certificate obligation (with the EU free-allocation phase-down), the
+supplier risk index and the dashboard's compliance score — so the dashboard,
+the reports and the exports cannot disagree.
+
+Each calculation returns a SHA-256 audit hash over its canonical inputs and
+outputs, so a filed report can be re-derived and checked for edits. Read
+[`docs/MODEL.md`](docs/MODEL.md) for the formulas, the factor library with
+its sources and uncertainties, and the stated limitations.
+
+| Endpoint | What it computes |
+|---|---|
+| `GET /api/engine/catalogue` | factor library with provenance, GWP values, CBAM benchmarks and phase-down schedule, risk weights |
+| `GET /api/engine/ledger` | the seeded 12-month activity ledger and its calculation |
+| `POST /api/engine/calculate` | scope 1/2/3 emissions, intensity, data quality, uncertainty, audit hash |
+| `POST /api/engine/cbam` | embedded emissions, benchmark comparison, chargeable emissions and certificate cost |
+| `GET /api/engine/suppliers/risk` | weighted risk index per supplier with drivers |
+| `GET /api/engine/brsr` | principle-wise BRSR completeness with matched and missing evidence |
+
+The **Carbon Engine** page (`/app/engine`) is where this is visible: edit a
+quantity or a factor, and the footprint, intensity, quality grade,
+uncertainty band and audit hash recompute live.
 
 ## Quick start (demo mode — no setup required)
 
@@ -70,7 +99,7 @@ so every page still renders fully even if the backend isn't running.
 
 Interactive docs at `http://localhost:8000/docs` once the backend is
 running. Resource groups: `auth`, `company`, `data-sources`, `emissions`,
-`reports` (BRSR + CBAM), `suppliers`, `dashboard`, `documents`.
+`reports` (BRSR + CBAM), `suppliers`, `dashboard`, `documents`, `engine`.
 
 ## Deployment notes
 

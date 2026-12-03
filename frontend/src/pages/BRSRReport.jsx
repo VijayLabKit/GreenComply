@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, FileDown, RefreshCw, Loader2 } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
 import { SectionCard, ProgressBar, Button, StatusBadge, Skeleton, ErrorState, FallbackBanner } from '../components/ui'
@@ -6,15 +6,6 @@ import { useToast } from '../components/Toast'
 import { brsrPrinciples as mockPrinciples, company as mockCompany } from '../data/mockData'
 import { useApi, downloadFile } from '../hooks/useApi'
 import api from '../lib/api'
-
-const narratives = {
-  1: 'The Board reviews the Code of Conduct annually; 100% of employees completed anti-bribery training in FY25-26. No cases of corruption were reported during the period.',
-  2: 'All finished steel and cement products undergo third-party quality testing. 96% of production complies with BIS safety standards.',
-  4: 'Stakeholder grievance data collection started mid-year; community and supplier grievance disclosures are still being compiled.',
-  5: 'Human rights due diligence is partially rolled out — supplier-level assessments cover 60% of Tier-1 spend so far.',
-  6: 'Total energy intensity per tonne of production reduced by 4.1% versus the previous year, driven by furnace efficiency upgrades at Plant A.',
-  8: 'Inclusive growth disclosures are the least complete section — local procurement spend and apprenticeship data are missing for two quarters.',
-}
 
 function mockPayload() {
   const c = Math.round(mockPrinciples.reduce((s, p) => s + p.completeness, 0) / mockPrinciples.length)
@@ -32,7 +23,6 @@ export default function BRSRReport() {
   const completeness = data?.completeness ?? 0
   const status       = data?.status       ?? 'draft'
   const companyInfo  = data?.company      ?? mockCompany
-  const categoryScores = data?.categoryScores ?? data?.category_scores ?? []
 
   const generate = async () => {
     setGenerating(true)
@@ -95,6 +85,14 @@ export default function BRSRReport() {
           </div>
         </div>
         <div className="mt-4"><ProgressBar value={completeness} /></div>
+        <p className="text-xs text-ink-soft mt-3 leading-snug">
+          {data?.method ?? 'Completeness is derived from the evidence and operational data linked to each principle.'}
+          {data?.audit && (
+            <>
+              {' '}· audit <span className="font-mono">{String(data.audit.sha256).slice(0, 12)}…</span>
+            </>
+          )}
+        </p>
       </SectionCard>
 
       {/* Section A */}
@@ -160,7 +158,30 @@ export default function BRSRReport() {
                   className="px-4 pb-4 pt-2 text-sm text-ink-soft leading-relaxed"
                   style={{ borderTop: '1px solid rgba(255,255,255,0.05)', background: 'rgba(76,175,80,0.04)' }}
                 >
-                  {narratives[p.id] || 'Auto-generated narrative drawn from linked data sources for this principle, ready for compliance officer review.'}
+                  {p.evidence ? (
+                    <div className="space-y-2">
+                      <p className="text-xs">
+                        {p.completeness}% complete = {p.evidencePct}% evidence coverage{' '}
+                        + {p.dataPct}% operational data coverage.
+                      </p>
+                      {p.evidence.matched.length > 0 && (
+                        <p className="text-xs text-forest-500">
+                          On file: {p.evidence.matched.map((m) => m.document).join(', ')}
+                        </p>
+                      )}
+                      {p.evidence.missing.length > 0 && (
+                        <p className="text-xs text-amber">
+                          Missing evidence — upload to raise this score:{' '}
+                          {p.evidence.missing.join(', ')}
+                        </p>
+                      )}
+                      <p className="text-xs text-ink-soft opacity-80">
+                        Data used: {Object.entries(p.dataUsed ?? {}).map(([k, v]) => `${k} ${v}%`).join(' · ') || '—'}
+                      </p>
+                    </div>
+                  ) : (
+                    'Auto-generated narrative drawn from linked data sources for this principle, ready for compliance officer review.'
+                  )}
                 </div>
               )}
             </div>

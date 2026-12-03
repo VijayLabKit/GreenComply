@@ -42,7 +42,7 @@ def create_supplier(body: SupplierCreateRequest, user: dict = Depends(get_curren
 
 
 @router.delete("/{supplier_id}")
-def delete_supplier(supplier_id: int, user: dict = Depends(get_current_user)):
+def delete_supplier(supplier_id: str, user: dict = Depends(get_current_user)):
     if SUPABASE_CONFIGURED:
         sb = get_supabase()
         result = sb.table("suppliers").delete().eq("id", supplier_id).eq("company_id", user["company_id"]).execute()
@@ -50,7 +50,7 @@ def delete_supplier(supplier_id: int, user: dict = Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Supplier not found")
         deleted = result.data[0]
     else:
-        idx = next((i for i, s in enumerate(_suppliers_state) if s["id"] == supplier_id), None)
+        idx = next((i for i, s in enumerate(_suppliers_state) if str(s["id"]) == str(supplier_id)), None)
         if idx is None:
             raise HTTPException(status_code=404, detail="Supplier not found")
         deleted = _suppliers_state.pop(idx)
@@ -59,14 +59,14 @@ def delete_supplier(supplier_id: int, user: dict = Depends(get_current_user)):
 
 
 @router.get("/{supplier_id}/score")
-def supplier_score(supplier_id: int, user: dict = Depends(get_current_user)):
+def supplier_score(supplier_id: str, user: dict = Depends(get_current_user)):
     if SUPABASE_CONFIGURED:
         sb = get_supabase()
         result = sb.table("suppliers").select("*").eq("id", supplier_id).single().execute()
         if not result.data:
             raise HTTPException(status_code=404, detail="Supplier not found")
         return {"id": supplier_id, "sustainabilityScore": result.data["sustainability_score"]}
-    match = next((s for s in SUPPLIERS if s["id"] == supplier_id), None)
+    match = next((s for s in SUPPLIERS if str(s["id"]) == str(supplier_id)), None)
     if not match:
         raise HTTPException(status_code=404, detail="Supplier not found")
     return {"id": supplier_id, "sustainabilityScore": match["sustainabilityScore"]}
