@@ -17,10 +17,14 @@ const SECTORS = [
   'Other Manufacturing',
 ]
 
-const team = [
-  { name: 'Compliance Admin', role: 'Admin',  email: 'admin.greencomply@gmail.com' },
-  { name: 'Anjali Rao',     role: 'Editor', email: 'anjali@himalayansteel.example' },
-  { name: 'Pradeep Sharma', role: 'Viewer', email: 'pradeep@himalayansteel.example' },
+// Shown until /api/company/team answers; the API returns the seeded team.
+const teamFallback = [
+  { name: 'Rituparna Sengupta', role: 'Admin',  email: 'r.sengupta@himalayansteel.in' },
+  { name: 'Arindam Bose',       role: 'Editor', email: 'a.bose@himalayansteel.in' },
+  { name: 'Sneha Iyer',          role: 'Editor', email: 's.iyer@himalayansteel.in' },
+  { name: 'Farhan Qureshi',      role: 'Editor', email: 'f.qureshi@himalayansteel.in' },
+  { name: 'Nilanjana Ghosh',     role: 'Viewer', email: 'n.ghosh@himalayansteel.in' },
+  { name: 'Priyanka Chettri',    role: 'Viewer', email: 'p.chettri@himalayansteel.in' },
 ]
 
 const PREFS_KEY = 'gc_preferences'
@@ -92,6 +96,7 @@ function InviteModal({ onClose, onInvite }) {
 export default function Settings() {
   const toast = useToast()
   const { data, loading, error, usingFallback, retry } = useApi('/api/company/profile', { fallback: mockCompany })
+  const { data: team } = useApi('/api/company/team', { fallback: teamFallback })
   const [profile, setProfile] = useState(null)
   const [saving, setSaving] = useState(false)
   const [prefs, setPrefs] = useState(loadPrefs)

@@ -58,9 +58,10 @@ This inserts "Himalayan Steel Works Pvt. Ltd." with 12 months of emissions,
 overdue), a BRSR report with partial principles, 12 documents and a staggered
 activity feed.
 
-**Admin login** — defaults to `admin.greencomply@gmail.com` with a generated
-password printed by the script. To use your own credentials, set them in
-`backend/.env` *before* seeding:
+**Admin login** — defaults to `r.sengupta@himalayansteel.in` with a generated
+password printed by the script (the workspace seeds 11 people across 4
+organisations; only the admin gets a login). To use your own credentials, set
+them in `backend/.env` *before* seeding:
 
 ```
 ADMIN_EMAIL=you@company.com

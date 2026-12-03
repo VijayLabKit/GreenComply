@@ -199,6 +199,12 @@ alter table emission_factors add column if not exists uncertainty_pct numeric;
 alter table emission_factors add column if not exists reference_year  integer;
 alter table emission_factors add column if not exists data_class      text;
 
+alter table users add column if not exists full_name   text;
+alter table users add column if not exists last_active timestamptz;
+
+alter table companies add column if not exists contact_name  text;
+alter table companies add column if not exists contact_email text;
+
 alter table suppliers add column if not exists risk_index  numeric;
 alter table suppliers add column if not exists risk_tier   text;
 alter table suppliers add column if not exists drivers     jsonb;

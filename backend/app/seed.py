@@ -50,13 +50,14 @@ from app.mock_data import (
     EMISSIONS_TREND,
 )
 from app.pdf import build_pdf
+from app.team import ORGANISATIONS, TEAM
 
 # Admin login for the seeded company. Set both in backend/.env before seeding:
 #   ADMIN_EMAIL=you@company.com
 #   ADMIN_PASSWORD=<a strong password>
 # Without ADMIN_PASSWORD a random one is generated for this run and printed
 # once at the end — no working credential is ever stored in this repo.
-DEMO_EMAIL = os.getenv("ADMIN_EMAIL", "admin.greencomply@gmail.com")
+DEMO_EMAIL = os.getenv("ADMIN_EMAIL", "r.sengupta@himalayansteel.in")
 DEMO_PASSWORD = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
 
 BUCKET = "documents"
@@ -527,7 +528,9 @@ def _ensure_bucket(sb) -> None:
 
 
 def _reset_demo_company(sb) -> None:
-    rows = sb.table("companies").select("id").eq("name", COMPANY["name"]).execute().data
+    rows = []
+    for org in ORGANISATIONS:
+        rows += sb.table("companies").select("id").eq("name", org["name"]).execute().data
     for row in rows:
         prefix = row["id"]
         try:
@@ -539,6 +542,159 @@ def _reset_demo_company(sb) -> None:
         sb.table("companies").delete().eq("id", prefix).execute()
     if rows:
         print(f"  reset: removed {len(rows)} previous demo company row(s) and their cascades")
+
+
+# ── Partner organisations ─────────────────────────────────────────────────
+# Suppliers and buyers on the same workspace, so an Admin sees a real
+# multi-tenant picture instead of one company with invented colleagues.
+_PARTNER_SUPPLIERS = {
+    "Dooars Coal Traders": [
+        {"name": "Raniganj Colliery Supplies", "material": "Coal (G9 non-coking)", "distanceKm": 210, "sustainabilityScore": 44, "flag": True, "certified": False, "lastSubmissionDays": 64},
+        {"name": "Teesta Transport Co.", "material": "Road freight", "distanceKm": 38, "sustainabilityScore": 71, "flag": False, "certified": True, "lastSubmissionDays": 12},
+        {"name": "North Bengal Weighbridge Services", "material": "Calibration", "distanceKm": 12, "sustainabilityScore": 58, "flag": False, "certified": False, "lastSubmissionDays": 40},
+    ],
+    "Kanchenjunga Logistics Pvt Ltd": [
+        {"name": "Siliguri Diesel Depot", "material": "Diesel (HSD)", "distanceKm": 9, "sustainabilityScore": 66, "flag": False, "certified": True, "lastSubmissionDays": 18},
+        {"name": "Hill Route Tyres", "material": "Tyres & retreads", "distanceKm": 26, "sustainabilityScore": 39, "flag": True, "certified": False, "lastSubmissionDays": 71},
+    ],
+    "Terai Alloys Pvt Ltd": [
+        {"name": "Bharat Scrap Traders", "material": "Steel scrap", "distanceKm": 74, "sustainabilityScore": 52, "flag": False, "certified": False, "lastSubmissionDays": 35},
+        {"name": "Damodar Ferro Alloys", "material": "Ferro-silicon", "distanceKm": 320, "sustainabilityScore": 61, "flag": False, "certified": True, "lastSubmissionDays": 22},
+        {"name": "Cooch Behar Lime Works", "material": "Lime", "distanceKm": 160, "sustainabilityScore": 0, "flag": True, "certified": False, "lastSubmissionDays": None},
+    ],
+}
+
+_PARTNER_DOCUMENTS = {
+    "Dooars Coal Traders": [
+        ("WBPCB Consent to Operate — Washery.pdf", "Certificate", "2026-03-11"),
+        ("Coal Washery Effluent Monitoring Report.pdf", "Report", "2026-08-14"),
+        ("Supplier Code of Conduct Acceptance.pdf", "Evidence", "2026-05-06"),
+    ],
+    "Kanchenjunga Logistics Pvt Ltd": [
+        ("Fleet Emission Inventory FY25-26.pdf", "Report", "2026-07-21"),
+        ("Driver Welfare & Safety Policy.pdf", "Certificate", "2026-04-09"),
+        ("Warehouse Fire Safety Certificate.pdf", "Certificate", "2026-06-02"),
+    ],
+    "Terai Alloys Pvt Ltd": [
+        ("ISO 9001:2015 Certificate.pdf", "Certificate", "2026-02-27"),
+        ("Emission Intensity Declaration FY25-26.pdf", "Report", "2026-08-05"),
+        ("Scrap Procurement Register — Q2 FY26.pdf", "Evidence", "2026-09-01"),
+    ],
+}
+
+
+def _seed_partner_orgs(sb, primary_company_id: str) -> None:
+    for org in ORGANISATIONS[1:]:
+        people = [u for u in TEAM if u["organisation"] == org["name"]]
+        company = sb.table("companies").insert({
+            "name": org["name"],
+            "gstin": org["gstin"],
+            "sector": org["sector"],
+            "location": org["location"],
+            "export_status": True,
+            "plan": org["plan"],
+            "employees": org["employees"],
+            "turnover_cr": org["turnoverCr"],
+            "contact_name": org["contact"],
+            "contact_email": org["email"],
+        }).execute()
+        cid = company.data[0]["id"]
+
+        if people:
+            sb.table("users").insert([
+                {
+                    "company_id": cid,
+                    "full_name": p["name"],
+                    "email": p["email"],
+                    "password_hash": hash_password(secrets.token_urlsafe(18)),
+                    "role": p["role"],
+                    "last_active": p["lastActive"],
+                }
+                for p in people
+            ]).execute()
+
+        metrics = org["metrics"]
+        sb.table("dashboard_kpis").insert({
+            "company_id": cid,
+            "compliance_score": min(99, metrics["brsr"] + 4),
+            "total_emissions": metrics["emissions"],
+            "emissions_trend_pct": -1.4,
+            "reports_due": metrics["deadlines"],
+            "next_deadline": "CBAM Quarterly Declaration (EU) — due 31 Jan 2027",
+            "risk_flags": metrics["riskFlags"],
+        }).execute()
+
+        sb.table("brsr_reports").insert({
+            "company_id": cid,
+            "status": "draft",
+            "completeness": metrics["brsr"],
+            "category_scores": [],
+            "principles": [],
+        }).execute()
+
+        suppliers = _PARTNER_SUPPLIERS.get(org["name"], [])
+        if suppliers:
+            risk = {r["name"]: r for r in carbon.assess_suppliers(suppliers)["suppliers"]}
+            sb.table("suppliers").insert([
+                {
+                    "company_id": cid,
+                    "name": s["name"],
+                    "material": s["material"],
+                    "distance_km": s["distanceKm"],
+                    "sustainability_score": s["sustainabilityScore"],
+                    "flag": s["flag"],
+                    "risk_index": risk[s["name"]]["riskIndex"],
+                    "risk_tier": risk[s["name"]]["tier"],
+                    "drivers": risk[s["name"]]["drivers"],
+                }
+                for s in suppliers
+            ]).execute()
+
+        rows = []
+        for name, doc_type, date in _PARTNER_DOCUMENTS.get(org["name"], []):
+            title = name.rsplit(".", 1)[0]
+            payload = build_pdf(
+                title,
+                f"{org['name']} · compliance vault",
+                [
+                    ("Organisation", [org["name"], org["location"], f"GSTIN {org['gstin']}"]),
+                    ("Summary", [
+                        f"Prepared by {org['contact']} ({org['email']}).",
+                        f"Reported emissions: {metrics['emissions']:,.2f} tCO2e "
+                        f"at {metrics['intensity']} tCO2e per tonne.",
+                    ]),
+                ],
+            )
+            path = f"{cid}/{_slug(title)}.pdf"
+            try:
+                sb.storage.from_(BUCKET).upload(
+                    path, payload, {"content-type": "application/pdf", "upsert": "true"}
+                )
+            except Exception as exc:  # noqa: BLE001
+                print(f"  ! upload failed for {name}: {type(exc).__name__}")
+                path = None
+            rows.append({
+                "company_id": cid,
+                "name": name,
+                "type": doc_type,
+                "version": "v1",
+                "date": date,
+                "storage_bucket": BUCKET,
+                "storage_path": path,
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "size_bytes": len(payload),
+            })
+        if rows:
+            sb.table("documents").insert(rows).execute()
+
+        sb.table("deadlines").insert([
+            {"company_id": cid, "label": "CBAM Quarterly Declaration (EU)",
+             "date": "2027-01-31", "days_left": 58},
+            {"company_id": cid, "label": "BRSR Annual Filing (SEBI LODR)",
+             "date": "2027-06-30", "days_left": 208},
+        ][: max(1, metrics["deadlines"])]).execute()
+
+        print(f"  partner: {org['name']} — {len(people)} users, {len(suppliers)} suppliers, {len(rows)} documents")
 
 
 def seed() -> None:
@@ -564,17 +720,27 @@ def seed() -> None:
         "plan": COMPANY["plan"],
         "employees": COMPANY["employees"],
         "turnover_cr": COMPANY["turnover_cr"],
+        "contact_name": TEAM[0]["name"],
+        "contact_email": DEMO_EMAIL,
     }).execute()
     company_id = company.data[0]["id"]
     print(f"  companies: 1 row (id={company_id})")
 
-    sb.table("users").insert({
-        "company_id": company_id,
-        "email": DEMO_EMAIL,
-        "password_hash": hash_password(DEMO_PASSWORD),
-        "role": "Admin",
-    }).execute()
-    print(f"  users: 1 row ({DEMO_EMAIL})")
+    # Real people, not placeholders: one working login (the admin) and
+    # colleagues who exist as records with roles and last-seen times.
+    primary_team = [u for u in TEAM if u["organisation"] == COMPANY["name"]]
+    user_rows = []
+    for i, person in enumerate(primary_team):
+        user_rows.append({
+            "company_id": company_id,
+            "full_name": person["name"],
+            "email": DEMO_EMAIL if i == 0 else person["email"],
+            "password_hash": hash_password(DEMO_PASSWORD if i == 0 else secrets.token_urlsafe(18)),
+            "role": person["role"],
+            "last_active": person["lastActive"],
+        })
+    sb.table("users").insert(user_rows).execute()
+    print(f"  users: {len(user_rows)} rows ({primary_team[0]['name']} is the admin login)")
 
     sb.table("data_source_status").insert([
         {
@@ -749,6 +915,8 @@ def seed() -> None:
         for i, a in enumerate(ACTIVITY_FEED)
     ]).execute()
     print(f"  activity_log: {len(ACTIVITY_FEED)} rows")
+
+    _seed_partner_orgs(sb, company_id)
 
     print(f"\nDone. {_TOTAL:,.2f} tCO2e across {len(ACTIVITY_LEDGER)} activity records; "
           f"BRSR {brsr['completeness']}%, compliance score {KPIS['complianceScore']}.")

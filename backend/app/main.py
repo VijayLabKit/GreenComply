@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS, LOOPBACK_ORIGIN_REGEX, SUPABASE_CONFIGURED
 from app.routers import (
-    auth, company, dashboard, data_sources, documents, emissions, engine,
+    admin, auth, company, dashboard, data_sources, documents, emissions, engine,
     reports, suppliers,
 )
 
@@ -31,6 +31,7 @@ app.include_router(suppliers.router)
 app.include_router(dashboard.router)
 app.include_router(documents.router)
 app.include_router(engine.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

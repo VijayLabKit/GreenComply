@@ -84,9 +84,11 @@ so every page still renders fully even if the backend isn't running.
    cd backend
    python -m app.seed
    ```
-   Admin login defaults to `admin.greencomply@gmail.com`; override the email
+   Admin login defaults to `r.sengupta@himalayansteel.in`; override the email
    and password via `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`
-   before seeding (see DEPLOY.md).
+   before seeding (see DEPLOY.md). The seed also creates three partner
+   organisations with their people, suppliers and evidence, which the Admin
+   page lists.
 5. Restart the backend — `GET /` will now report `"database": "supabase"`
    and every route reads/writes Postgres instead of the in-memory seed.
 6. Point the frontend at Supabase directly for optional features (e.g.

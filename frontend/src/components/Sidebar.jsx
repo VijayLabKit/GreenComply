@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Database, FileBarChart, Ship, Wind, Calculator,
-  Users, FolderOpen, Settings as SettingsIcon, Leaf, X, LogOut,
+  Users, FolderOpen, Settings as SettingsIcon, Leaf, X, LogOut, Building2,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useToast } from './Toast'
@@ -15,6 +15,7 @@ const links = [
   { to: '/app/emissions',    label: 'Emissions Tracker', icon: Wind },
   { to: '/app/suppliers',    label: 'Suppliers',         icon: Users },
   { to: '/app/documents',    label: 'Documents',         icon: FolderOpen },
+  { to: '/app/admin',        label: 'Admin',             icon: Building2 },
   { to: '/app/settings',     label: 'Settings',          icon: SettingsIcon },
 ]
 
